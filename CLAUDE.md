@@ -10,20 +10,47 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Tasks are driven by [Taskfile](https://taskfile.dev) (`task <name>`) plus per-component Bun/Go tooling. `Taskfile.yml` auto-loads `maildebug.env` and `.env`.
 
-- `task server` — run the Go server with hot reload via `air` (config in `.air.toml`, builds to `tmp/main`).
+- `task dev` — **preferred.** `scripts/dev.ts` supervises the Go server (SMTP + HTTP API) and the Vite UI dev server (:5173) in one process, and exposes a control socket so a restart can be requested without killing Vite or asking the user: `bun run dev:restart` / `dev:status` / `dev:stop`. See "Dev supervisor (agent-restartable)" below — **agents should use `bun run dev:restart` instead of asking the user to restart anything.**
+- `task server` — run the Go server with hot reload via `air` (config in `.air.toml`, builds to `tmp/main`). Still works standalone; `task dev` is the agent-friendly alternative (no file watcher, explicit restarts only).
 - `task client` — run the Vite dev server for the React UI (in `ui/`, default port 5173). The UI fetches from the Go API on `:8100`.
 - `task client:build` — build the UI into `ui/dist/` (must exist before `go build`, since main.go embeds it).
 - `task format` — run `oxfmt` across JS/TS/JSON.
 - `task test -- <recipient>` — send a sample email through the local SMTP server using `email-test/send.tsx` (passes `--email <recipient>`; templates live in `email-test/emails/`).
+- `bun run test` — vitest over `scripts/**/__tests__/*.test.ts` (the dev-control protocol/server unit tests). Not part of `task test`, which is the email-sending helper above.
 - `task docker:build` / `task docker:push` — build (or buildx-push multi-arch) the Docker image. `task docker:buildx` ensures the builder exists.
 
 Lower-level commands when not using Task:
 
 - Go: `go build ./...`, `go vet ./...`, `gofmt -l <files>`. Run `task client:build` first or builds will fail to embed `ui/dist`.
 - UI: from `ui/`, `bun dev`, `bun run build` (runs `tsc -b && vite build`), `bunx tsc -b --noEmit` for type-checking only.
+- Scripts (`scripts/`, the dev supervisor): `bunx tsc -p tsconfig.scripts.json --noEmit` for type-checking.
 - Lint/format JS/TS: `bun run lint` (oxlint), `bun run format` (oxfmt).
 
 Git hooks are managed by `lefthook` (installed via the `postinstall` script). `pre-commit` runs oxfmt/oxlint, `tsc --noEmit` in `ui/`, `gofmt`, `go vet`, and `go build`. `pre-push` re-runs tsc and `go build`. Don't bypass these without reason — `go build` here is what catches missing `ui/dist`.
+
+### Dev supervisor (agent-restartable)
+
+`scripts/dev.ts` (what `task dev` runs) owns a Unix control socket — a per-process socket file plus a
+symlink at a stable shared path under `/tmp/maildebug-dev-<uid>/`, the same `dev-control` pattern
+brain-core and StorePilot use, so a stopping instance never deletes its successor's socket.
+`bun run dev:restart` always `go build`s the Go server into the gitignored `.maildebug-devbuild/`
+dir first; a failed build leaves the currently running server (and Vite) untouched and reports the
+last ~40 log lines and a non-zero exit code — no downtime from a typo. Readiness is polled against
+`GET /messages?maxPerPage=1` (the cheapest existing route that proves the HTTP API, and the bbolt
+storage it opens before serving anything, are actually up — there's no dedicated health endpoint).
+Exit codes match `brain dev:restart`: `0` ready · `1` boot failed · `2` usage · `3` not running ·
+`4` timed out. Protocol/socket code: `scripts/dev-control/` (ported from StorePilot's, not
+imported — maildebug has no dependency on either brainz or storepilot); tests in
+`scripts/dev-control/__tests__/*.test.ts` (`bun run test`, vitest).
+
+The Go binary has no subcommands or data-dir flag — it always reads/writes `data/` relative to its
+working directory and only `os.Getenv` / the `maildebug.env*`/`.env*` dotenv files it loads itself.
+The supervisor spawns it with `cwd` at the repo root, so a `task dev` restart uses the **same**
+`data/mail.bolt` and ports as `task server` would — restarting is a drop-in replacement for
+Ctrl-C-and-rerun, not a second isolated instance. `MAILDEBUG_API_PORT`/`MAILDEBUG_SMTP_PORT` (from
+`maildebug.env` when run through `task dev`, or the shell environment otherwise) tell the supervisor
+which port to poll; `MAILDEBUG_DEV_SOCKET` overrides the control socket path (mainly for running a
+second, fully isolated instance from a separate checkout — see `scripts/dev.ts`'s own comments).
 
 ## Architecture
 

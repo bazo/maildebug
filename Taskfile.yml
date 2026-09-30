@@ -5,6 +5,16 @@ dotenv: ["maildebug.env", ".env"]
 tasks:
     default: task --list-all
 
+    dev:
+        desc: >
+            Go server (SMTP + HTTP API) and the Vite UI dev server (:5173), supervised
+            by scripts/dev.ts so a restart can be requested (`bun run dev:restart` /
+            `dev:status` / `dev:stop`) without killing Vite or asking the user — see
+            scripts/dev-control/. Replaces running `task server` + `task client` in
+            two terminals.
+        cmds:
+            - bun scripts/dev.ts
+
     client:
         dir: ui
         cmds:
@@ -20,6 +30,7 @@ tasks:
             - bun run format
 
     server:
+        desc: "Go server with hot reload via air — prefer `task dev` (agent-restartable, also runs Vite)"
         cmds:
             - air
 

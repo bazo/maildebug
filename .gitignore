@@ -2,6 +2,7 @@
 tmp
 dist
 maildebug
+.maildebug-devbuild
 
 # dependencies
 node_modules

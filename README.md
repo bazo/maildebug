@@ -78,6 +78,7 @@ SMTP runs in a goroutine; HTTP runs on the main goroutine. Both are blocking —
 ├── types/                   # Config, MailData, PartData, Attachment
 ├── ui/                      # React 19 + Vite + Tailwind v4 + TanStack Query
 ├── email-test/              # isolated bun workspace; sends sample mail via nodemailer
+├── scripts/                 # dev.ts supervisor + dev-control/ (agent-restartable dev server)
 ├── Dockerfile               # bun → golang → scratch (multi-stage, UPX-compressed)
 └── Taskfile.yml             # task runner entrypoints
 ```
@@ -115,6 +116,8 @@ You'll need Go 1.22+, Bun, and (optionally) [Task](https://taskfile.dev) and [ai
 ```sh
 cp maildebug.env.example maildebug.env
 
+task dev                 # preferred: Go server + Vite, one supervised process (see below)
+# or, the older two-terminal way:
 task client:build       # produces ui/dist (required — main.go embeds it)
 task server             # go server with hot reload via air
 task client             # vite dev server on :5173 (separate terminal)
@@ -132,6 +135,23 @@ To send a test email through the running SMTP server:
 ```sh
 task test -- you@example.com    # uses email-test/send.tsx with react-email templates
 ```
+
+### Dev supervisor
+
+`task dev` runs `scripts/dev.ts`, which starts the Vite dev server and the Go
+server (rebuilt into the gitignored `.maildebug-devbuild/`) together and keeps
+Vite alive across Go restarts. It serves a Unix control socket so a restart can
+be requested — by a human or a coding agent — without killing Vite:
+
+```sh
+bun run dev:restart     # rebuild + restart the Go server; Vite stays up
+bun run dev:status      # state, pids, ports, last restart reason
+bun run dev:stop        # shut the whole supervised session down
+```
+
+A failed `go build` leaves the currently running server untouched and reports
+the last log lines instead of taking the dev server down. Unit tests for the
+control-socket protocol live in `scripts/dev-control/__tests__/` (`bun run test`).
 
 ## Running with Docker
 

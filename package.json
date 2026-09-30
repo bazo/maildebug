@@ -6,20 +6,29 @@
 	"workspaces": [
 		"ui"
 	],
+	"type": "module",
 	"scripts": {
+		"dev": "bun scripts/dev.ts",
+		"dev:restart": "bun scripts/dev-cli.ts restart",
+		"dev:status": "bun scripts/dev-cli.ts status",
+		"dev:stop": "bun scripts/dev-cli.ts stop",
 		"format": "oxfmt . -c .oxfmtrc.json",
 		"lint": "oxlint -c .oxlintrc.json",
 		"lefthook:install": "lefthook install",
 		"postinstall": "lefthook install",
-		"doctor": "npx react-doctor@latest"
+		"doctor": "npx react-doctor@latest",
+		"test": "vitest run"
 	},
 	"dependencies": {
 		"@vitejs/plugin-react": "^6.0.3"
 	},
 	"devDependencies": {
+		"@types/bun": "^1.4.2",
 		"lefthook": "^2.1.10",
 		"oxfmt": "0.58.0",
 		"oxlint": "1.73.0",
-		"react-doctor": "^0.7.7"
+		"react-doctor": "^0.7.7",
+		"typescript": "^7.0.2",
+		"vitest": "5.0.1"
 	}
 }
