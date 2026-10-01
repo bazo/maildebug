@@ -6,13 +6,11 @@ import (
 	"time"
 )
 
-// openTemp gives each test its own storm DB. Init resolves "data/<name>"
-// relative to the working directory, so the chdir is what isolates it.
+// openTemp gives each test its own storm DB in its own temp directory.
 func openTemp(t *testing.T) *Storage {
 	t.Helper()
-	t.Chdir(t.TempDir())
 
-	s := NewStorage()
+	s := NewStorage(t.TempDir())
 	if err := s.Init("test.bolt"); err != nil {
 		t.Fatalf("init storage: %v", err)
 	}

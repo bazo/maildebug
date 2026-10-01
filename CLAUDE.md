@@ -10,6 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Tasks are driven by [Taskfile](https://taskfile.dev) (`task <name>`) plus per-component Bun/Go tooling. `Taskfile.yml` auto-loads `maildebug.env` and `.env`.
 
+- Data (bolt DB + raw messages in `messages/`) lives in `MAILDEBUG_DATA` (default `./data`); the launchd service (`task services:install -- maildebug` in the brainz root) reads it from `maildebug.env`, which points at `~/Library/Application Support/maildebug`.
 - `task dev` — **preferred.** `scripts/dev.ts` supervises the Go server (SMTP + HTTP API) and the Vite UI dev server (:5173) in one process, and exposes a control socket so a restart can be requested without killing Vite or asking the user: `bun run dev:restart` / `dev:status` / `dev:stop`. See "Dev supervisor (agent-restartable)" below — **agents should use `bun run dev:restart` instead of asking the user to restart anything.**
 - `task server` — run the Go server with hot reload via `air` (config in `.air.toml`, builds to `tmp/main`). Still works standalone; `task dev` is the agent-friendly alternative (no file watcher, explicit restarts only).
 - `task client` — run the Vite dev server for the React UI (in `ui/`, default port 5173). The UI fetches from the Go API on `:8100`.

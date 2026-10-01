@@ -12,6 +12,8 @@ type Config struct {
 
 	APIPort string
 	DbName  string
+	// DataDir holds the bolt database and data/messages (MAILDEBUG_DATA).
+	DataDir string
 
 	Domain          string
 	ReadTimeout     int

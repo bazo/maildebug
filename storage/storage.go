@@ -3,6 +3,7 @@ package storage
 import (
 	"maildebug/types"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/asdine/storm"
@@ -26,20 +27,33 @@ import (
 const orderField = "Id"
 
 type Storage struct {
-	db *storm.DB
+	db  *storm.DB
+	dir string
 }
 
-func NewStorage() *Storage {
-	return &Storage{}
+// NewStorage keeps the bolt database and the raw messages under dir
+// (MAILDEBUG_DATA; "data" next to the working directory by default).
+func NewStorage(dir string) *Storage {
+	return &Storage{dir: dir}
+}
+
+// MessagesDir holds one raw RFC 822 file per captured message, named by Id.
+func (s *Storage) MessagesDir() string {
+	return filepath.Join(s.dir, "messages")
+}
+
+// RawPath is where the raw copy of message id lives.
+func (s *Storage) RawPath(id string) string {
+	return filepath.Join(s.MessagesDir(), id)
 }
 
 func (s *Storage) Init(dbName string) error {
 
-	if err := os.MkdirAll("data/messages", 0755); err != nil {
+	if err := os.MkdirAll(s.MessagesDir(), 0755); err != nil {
 		return err
 	}
 
-	stormDb, err := storm.Open("data/"+dbName, storm.BoltOptions(0600, &bolt.Options{Timeout: 1 * time.Second}))
+	stormDb, err := storm.Open(filepath.Join(s.dir, dbName), storm.BoltOptions(0600, &bolt.Options{Timeout: 1 * time.Second}))
 	if err != nil {
 		return err
 	}

@@ -97,7 +97,7 @@ func (api *Api) SpamCheckHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	raw, err := os.ReadFile("data/messages/" + id)
+	raw, err := os.ReadFile(api.storage.RawPath(id))
 	if err != nil {
 		if os.IsNotExist(err) {
 			createErrorResponse(w, fmt.Errorf("message %s not found", id), http.StatusNotFound)

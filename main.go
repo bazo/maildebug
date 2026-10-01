@@ -96,6 +96,7 @@ func loadConfig() {
 		Password:          envOrDefault("PASSWORD", "password"),
 		APIPort:           envOrDefault("API_PORT", "8100"),
 		DbName:            envOrDefault("DB_NAME", "mail.bolt"),
+		DataDir:           envOrDefault("DATA", "data"),
 		Domain:            envOrDefault("DOMAIN", "localhost"),
 		ReadTimeout:       envInt("READ_TIMEOUT", 10),
 		WriteTimeout:      envInt("WRITE_TIMEOUT", 10),
@@ -110,7 +111,7 @@ func loadConfig() {
 func main() {
 	loadConfig()
 
-	storage := storage.NewStorage()
+	storage := storage.NewStorage(config.DataDir)
 
 	hub := events.NewHub()
 
@@ -122,7 +123,7 @@ func main() {
 	defer storage.Close()
 
 	s := smtp.NewServer(session.NewBackend(config.Username, config.Password, func(data *types.MailData, raw []byte) error {
-		if err := os.WriteFile("data/messages/"+data.Id, raw, 0644); err != nil {
+		if err := os.WriteFile(storage.RawPath(data.Id), raw, 0644); err != nil {
 			log.Printf("write raw message %s: %v", data.Id, err)
 			return fmt.Errorf("persist raw message: %w", err)
 		}

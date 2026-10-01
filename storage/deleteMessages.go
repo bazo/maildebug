@@ -9,10 +9,10 @@ func (s *Storage) DeleteMessages() error {
 	if err := s.db.Drop(&types.MailData{}); err != nil {
 		return err
 	}
-	if err := os.RemoveAll("data/messages"); err != nil {
+	if err := os.RemoveAll(s.MessagesDir()); err != nil {
 		return err
 	}
-	return os.MkdirAll("data/messages", 0755)
+	return os.MkdirAll(s.MessagesDir(), 0755)
 }
 
 // DeleteMessage removes a single message by id from the store and deletes its
@@ -26,7 +26,7 @@ func (s *Storage) DeleteMessage(id string) error {
 	if err := s.db.DeleteStruct(message); err != nil {
 		return err
 	}
-	if err := os.Remove("data/messages/" + id); err != nil && !os.IsNotExist(err) {
+	if err := os.Remove(s.RawPath(id)); err != nil && !os.IsNotExist(err) {
 		return err
 	}
 	return nil
