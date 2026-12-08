@@ -105,6 +105,7 @@ func loadConfig() {
 		MaxLineLength:     envInt("MAX_LINE_LENGTH", 1048576),
 		AllowInsecureAuth: envBool("ALLOW_INSECURE_AUTH", true),
 		SpamAssassin:      envOrDefault("SPAMASSASSIN", ""),
+		RetentionDays:     envInt("RETENTION_DAYS", 0),
 	}
 }
 
@@ -204,10 +205,35 @@ func main() {
 	router.POST("/mcp", mcpHandler.ServeHTTP)
 	router.DELETE("/mcp", mcpHandler.ServeHTTP)
 
+	if config.RetentionDays > 0 {
+		go pruneLoop(storage, config.RetentionDays)
+	}
+
 	go listenSmtp(s)
 
 	log.Println("Starting API server at", config.APIPort)
 	log.Fatal(http.ListenAndServe(":"+config.APIPort, router))
+}
+
+// pruneLoop enforces MAILDEBUG_RETENTION_DAYS: once at start, then hourly. A
+// long-running catcher fed by a busy environment otherwise grows until listing
+// it runs the process out of memory.
+func pruneLoop(store *storage.Storage, days int) {
+	sweep := func() {
+		cutoff := time.Now().AddDate(0, 0, -days)
+		deleted, err := store.PruneOlderThan(cutoff)
+		if err != nil {
+			log.Printf("retention: pruning mail older than %d days: %v", days, err)
+			return
+		}
+		if deleted > 0 {
+			log.Printf("retention: deleted %d messages older than %d days", deleted, days)
+		}
+	}
+	sweep()
+	for range time.Tick(time.Hour) {
+		sweep()
+	}
 }
 
 func listenSmtp(s *smtp.Server) {

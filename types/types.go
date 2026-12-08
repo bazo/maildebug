@@ -26,6 +26,10 @@ type Config struct {
 	MaxLineLength     int
 	AllowInsecureAuth bool
 
+	// RetentionDays deletes captured mail older than this many days, swept at
+	// start and hourly (MAILDEBUG_RETENTION_DAYS). 0 keeps everything.
+	RetentionDays int
+
 	// SpamAssassin is the host:port of a spamd daemon (e.g. "localhost:783").
 	// Empty disables the spam-check endpoint.
 	SpamAssassin string

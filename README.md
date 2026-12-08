@@ -100,6 +100,7 @@ All vars are prefixed `MAILDEBUG_`. Defaults live in `maildebug.env.example`.
 | `MAX_RECIPIENTS`        | `50`        | per envelope                      |
 | `MAX_LINE_LENGTH`       | `1048576`   | max SMTP input line, `0` = off    |
 | `ALLOW_INSECURE_AUTH`   | `true`      | required for plaintext local auth |
+| `RETENTION_DAYS`        | `0`         | delete mail older than N days, `0` = keep all |
 
 `MAX_LINE_LENGTH` overrides go-smtp's 2000-char default, which real senders trip
 constantly: React Email (and most HTML renderers) emit the body unwrapped, so a
